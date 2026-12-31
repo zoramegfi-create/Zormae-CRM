@@ -1,5 +1,5 @@
 import React,{useEffect,useState} from 'react';import{createRoot}from'react-dom/client';import{supabase}from'./supabase';import'./style.css';
-function App(){
+function App(){if(!supabase)return <main><h1>Zorame CRM</h1><p>Vercel Environment Variables missing: VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY add pannitu Redeploy pannunga.</p></main>;
  const[user,setUser]=useState(null);const[email,setEmail]=useState('');const[password,setPassword]=useState('');const[rows,setRows]=useState([]);const[form,setForm]=useState({name:'',phone:'',place:'',product:'',category:'B2C',source:'WhatsApp',staff:'',follow_up:'',notes:''});const[msg,setMsg]=useState('');
  useEffect(()=>{supabase.auth.getSession().then(({data})=>setUser(data.session?.user||null));const{data}=supabase.auth.onAuthStateChange((_,s)=>setUser(s?.user||null));return()=>data.subscription.unsubscribe()},[]);
  useEffect(()=>{if(user)load()},[user]);
