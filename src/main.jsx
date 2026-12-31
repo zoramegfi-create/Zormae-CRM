@@ -3,17 +3,18 @@ const ACC=[['தினசரி 9:30 AM - மங்கை & தீபா',[['d1'
 const STAFF=['எல்லாம்','Meenaloshini Raja','Periyannan','Marimuthu','Peter','Neela','Raja'];
 function App(){
  if(!supabase)return <main><h1>Zorame CRM</h1><p>Env missing</p></main>;
- const[user,setUser]=useState(null);const[profile,setProfile]=useState(null);const[users,setUsers]=useState([]);const[email,setEmail]=useState('');const[password,setPassword]=useState('');const[rows,setRows]=useState([]);const[msg,setMsg]=useState('');const[tab,setTab]=useState('today');const[staff,setStaff]=useState('எல்லாம்');const[q,setQ]=useState('');const[checks,setChecks]=useState({});const[coll,setColl]=useState('');
+ const[user,setUser]=useState(null);const[profile,setProfile]=useState(null);const[users,setUsers]=useState([]);const[email,setEmail]=useState('');const[password,setPassword]=useState('');const[rows,setRows]=useState([]);const[msg,setMsg]=useState('');const[tab,setTab]=useState('today');const[staff,setStaff]=useState('எல்லாம்');const[q,setQ]=useState('');const[checks,setChecks]=useState({});const[coll,setColl]=useState('');const[stock,setStock]=useState([]);const[sq,setSq]=useState('');
  const[form,setForm]=useState({name:'',phone:'',place:'',product:'',category:'B2C',source:'WhatsApp',staff:'',follow_up:'',notes:'',status:'new',quoted_amount:''});
  useEffect(()=>{supabase.auth.getSession().then(({data})=>setUser(data.session?.user||null));const{data}=supabase.auth.onAuthStateChange((_,s)=>setUser(s?.user||null));return()=>data.subscription.unsubscribe()},[]);
  useEffect(()=>{if(user)init()},[user]);
  async function init(){
   let{data}=await supabase.from('profiles').select('*').eq('id',user.id).single();
   if(!data){const{data:all}=await supabase.from('profiles').select('id');const role=(!all||all.length===0)?'owner':'staff';await supabase.from('profiles').upsert({id:user.id,email:user.email,role});data={id:user.id,email:user.email,role}}
-  setProfile(data);load();loadChecks();if(data.role==='owner'||data.role==='admin')loadUsers();
+  setProfile(data);load();loadChecks();loadStock();if(data.role==='owner'||data.role==='admin')loadUsers();
  }
  async function loadChecks(){const{data}=await supabase.from('checklist').select('*');const o={};(data||[]).forEach(r=>o[r.id]=r.done);setChecks(o)}
  async function tick(id){const v=!checks[id];setChecks({...checks,[id]:v});await supabase.from('checklist').upsert({id,done:v,done_by:user.email,updated_at:new Date().toISOString()})}
+ async function loadStock(){try{const r=await fetch('https://docs.google.com/spreadsheets/d/1SBUuaBjX0NcrLGtzk-YQO5NEGa1zPWsvKofganV0RhA/gviz/tq?tqx=out:csv&sheet=Dec%20Stock-2026');const t=await r.text();const lines=t.split('\n').slice(1);const rows=lines.map(l=>{const c=l.match(/("([^"]|"")*"|[^,]*)/g).map(x=>x.replace(/^"|"$/g,'').replace(/""/g,'"'));const move=c.slice(7,38).reduce((a,v)=>a+(parseFloat(v)||0),0);return{name:c[3],unit:c[4],open:parseFloat(c[6])||0,bal:(parseFloat(c[6])||0)+move}}).filter(x=>x.name);setStock(rows)}catch(e){}}
  async function loadUsers(){const{data}=await supabase.from('profiles').select('*').order('created_at');setUsers(data||[])}
  async function setRole(id,role){await supabase.from('profiles').update({role}).eq('id',id);loadUsers()}
  async function load(){const{data,error}=await supabase.from('customers').select('*').order('follow_up',{ascending:true});if(error)setMsg(error.message);else setRows(data||[])}
@@ -64,7 +65,7 @@ function App(){
  {tab==='accounts'&&<section><article><b>Accounts Team - மங்கை & தீபா</b><br/>மாலை 6:30-க்குள் daily task complete பண்ணணும். இல்லைனா Owner alert.</article>
 {ACC.map(([h,items])=><div key={h}><h3>{h}</h3>{items.map(([id,t,d])=><article key={id}><label><input type="checkbox" checked={!!checks[id]} onChange={()=>tick(id)}/> <b>{t}</b></label><br/><span className="muted">{d}</span></article>)}</div>)}
 <article><b>Collection Target</b><br/>Outstanding-ல குறைந்தது 35% collection<br/><input placeholder="Collection %" value={coll} onChange={e=>setColl(e.target.value)}/><br/><b>{coll>=46?'+35 Points - Super Performer':coll>=36?'+20 Points':coll>=35?'+10 Points - Target Complete':coll?'0 Points - Manager Review':''}</b><br/><span className="muted">Daily + Saturday checklist 100% முடிச்சா வாரம் +5 Bonus Points</span></article></section>}
- {tab==='stock'&&<section><article><b>Stock</b><br/>Storekeeper stock update + sales invoice cross-check இங்க வரும்.</article></section>}
+ {tab==='stock'&&<section><input placeholder="Item search - PUF / UPVC / screw" value={sq} onChange={e=>setSq(e.target.value)}/>{stock.filter(x=>x.name.toLowerCase().includes(sq.toLowerCase())).slice(0,100).map((x,i)=><article key={i}><b>{x.name}</b><br/>Stock: <b>{x.bal} {x.unit}</b> <span className="muted">Opening {x.open}</span></article>)}</section>}
  {tab==='team'&&<section>{isAdmin?users.map(u=><article key={u.id}>{u.email} <select value={u.role} onChange={e=>setRole(u.id,e.target.value)}><option>owner</option><option>admin</option><option>staff</option><option>storekeeper</option><option>accounts</option></select></article>):<article>Admin மட்டும் roles மாத்த முடியும்</article>}</section>}
  {tab==='guide'&&<section><article><b>வழிமுறை</b><br/>1. இன்று tab-ல follow-up customers<br/>2. Call / WhatsApp button<br/>3. Status மாத்துங்க<br/>4. + Add-ல புது customer</article></section>}
  </main>
