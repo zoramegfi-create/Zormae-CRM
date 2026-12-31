@@ -1,16 +1,19 @@
 import React,{useEffect,useState} from 'react';import{createRoot}from'react-dom/client';import{supabase}from'./supabase';import'./style.css';
+const ACC=[['தினசரி 9:30 AM - மங்கை & தீபா',[['d1','Accounts General List','Cash/Bank, petty cash, pending accounts list'],['d2','Vehicle Report','Odometer, diesel, driver bata, trip sheet'],['d3','Bill Entry (Sales & Purchase)','Sales bills, purchase bills, expense vouchers entry'],['d4','Inventory Entry','UPVC, PUF, polycarbonate, screw, gutter stock update'],['d5','Bill Cross-Check','Sq.m/feet, rate, GST%, delivery challan check']]],['வாராந்திர - Saturday 10:00 AM',[['w1','15 Vendor Ledger வாங்குதல்','Ledger statement collect'],['w2','Ledger Balance Check','Opening & closing balance match'],['w3','Mismatch Note','Debit/credit note pending update']]],['மாதாந்திர Tax & GST',[['m1','1-5 Bank & Purchase Close','Bank reconciliation, bills final'],['m2','6-10 GSTR-1 Filing','11-ம் தேதிக்குள் file'],['m3','11-15 GSTR-2B ITC Check','Missed bills supplier follow-up'],['m4','16-19 GSTR-3B & GST Pay','20-ம் தேதிக்குள் pay + file'],['m5','20-25 TDS Check','Rent/contractor/professional TDS, auditor data'],['m6','26-30 Monthly Report','P&L, receivables/payables report']]]];
 const STAFF=['எல்லாம்','Meenaloshini Raja','Periyannan','Marimuthu','Peter','Neela','Raja'];
 function App(){
  if(!supabase)return <main><h1>Zorame CRM</h1><p>Env missing</p></main>;
- const[user,setUser]=useState(null);const[profile,setProfile]=useState(null);const[users,setUsers]=useState([]);const[email,setEmail]=useState('');const[password,setPassword]=useState('');const[rows,setRows]=useState([]);const[msg,setMsg]=useState('');const[tab,setTab]=useState('today');const[staff,setStaff]=useState('எல்லாம்');const[q,setQ]=useState('');
+ const[user,setUser]=useState(null);const[profile,setProfile]=useState(null);const[users,setUsers]=useState([]);const[email,setEmail]=useState('');const[password,setPassword]=useState('');const[rows,setRows]=useState([]);const[msg,setMsg]=useState('');const[tab,setTab]=useState('today');const[staff,setStaff]=useState('எல்லாம்');const[q,setQ]=useState('');const[checks,setChecks]=useState({});const[coll,setColl]=useState('');
  const[form,setForm]=useState({name:'',phone:'',place:'',product:'',category:'B2C',source:'WhatsApp',staff:'',follow_up:'',notes:'',status:'new',quoted_amount:''});
  useEffect(()=>{supabase.auth.getSession().then(({data})=>setUser(data.session?.user||null));const{data}=supabase.auth.onAuthStateChange((_,s)=>setUser(s?.user||null));return()=>data.subscription.unsubscribe()},[]);
  useEffect(()=>{if(user)init()},[user]);
  async function init(){
   let{data}=await supabase.from('profiles').select('*').eq('id',user.id).single();
   if(!data){const{data:all}=await supabase.from('profiles').select('id');const role=(!all||all.length===0)?'owner':'staff';await supabase.from('profiles').upsert({id:user.id,email:user.email,role});data={id:user.id,email:user.email,role}}
-  setProfile(data);load();if(data.role==='owner'||data.role==='admin')loadUsers();
+  setProfile(data);load();loadChecks();if(data.role==='owner'||data.role==='admin')loadUsers();
  }
+ async function loadChecks(){const{data}=await supabase.from('checklist').select('*');const o={};(data||[]).forEach(r=>o[r.id]=r.done);setChecks(o)}
+ async function tick(id){const v=!checks[id];setChecks({...checks,[id]:v});await supabase.from('checklist').upsert({id,done:v,done_by:user.email,updated_at:new Date().toISOString()})}
  async function loadUsers(){const{data}=await supabase.from('profiles').select('*').order('created_at');setUsers(data||[])}
  async function setRole(id,role){await supabase.from('profiles').update({role}).eq('id',id);loadUsers()}
  async function load(){const{data,error}=await supabase.from('customers').select('*').order('follow_up',{ascending:true});if(error)setMsg(error.message);else setRows(data||[])}
@@ -58,7 +61,9 @@ function App(){
  <select value={form.source} onChange={e=>setForm({...form,source:e.target.value})}><option>WhatsApp</option><option>IndiaMART</option><option>Google</option><option>Walk-in</option><option>Call</option></select>
  <select value={form.status} onChange={e=>setForm({...form,status:e.target.value})}><option>new</option><option>followup</option><option>quotation</option><option>confirmed</option><option>delivered</option><option>lost</option></select>
  <input type="date" value={form.follow_up} onChange={e=>setForm({...form,follow_up:e.target.value})}/><textarea placeholder="Call notes" value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})}/><button>Add Customer</button><p className="msg">{msg}</p></form>}
- {tab==='accounts'&&<section><article><b>Accounts</b><br/>Daily pending follow-up இங்க வரும். Monthly checklist: 1st populate, GSTR-1 by 5th, tax filing tick.</article></section>}
+ {tab==='accounts'&&<section><article><b>Accounts Team - மங்கை & தீபா</b><br/>மாலை 6:30-க்குள் daily task complete பண்ணணும். இல்லைனா Owner alert.</article>
+{ACC.map(([h,items])=><div key={h}><h3>{h}</h3>{items.map(([id,t,d])=><article key={id}><label><input type="checkbox" checked={!!checks[id]} onChange={()=>tick(id)}/> <b>{t}</b></label><br/><span className="muted">{d}</span></article>)}</div>)}
+<article><b>Collection Target</b><br/>Outstanding-ல குறைந்தது 35% collection<br/><input placeholder="Collection %" value={coll} onChange={e=>setColl(e.target.value)}/><br/><b>{coll>=46?'+35 Points - Super Performer':coll>=36?'+20 Points':coll>=35?'+10 Points - Target Complete':coll?'0 Points - Manager Review':''}</b><br/><span className="muted">Daily + Saturday checklist 100% முடிச்சா வாரம் +5 Bonus Points</span></article></section>}
  {tab==='stock'&&<section><article><b>Stock</b><br/>Storekeeper stock update + sales invoice cross-check இங்க வரும்.</article></section>}
  {tab==='team'&&<section>{isAdmin?users.map(u=><article key={u.id}>{u.email} <select value={u.role} onChange={e=>setRole(u.id,e.target.value)}><option>owner</option><option>admin</option><option>staff</option><option>storekeeper</option><option>accounts</option></select></article>):<article>Admin மட்டும் roles மாத்த முடியும்</article>}</section>}
  {tab==='guide'&&<section><article><b>வழிமுறை</b><br/>1. இன்று tab-ல follow-up customers<br/>2. Call / WhatsApp button<br/>3. Status மாத்துங்க<br/>4. + Add-ல புது customer</article></section>}
