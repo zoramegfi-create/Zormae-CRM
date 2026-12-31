@@ -14,7 +14,7 @@ function App(){
  async function setRole(id,role){const{error}=await supabase.from('profiles').update({role}).eq('id',id);if(error)setMsg(error.message);else loadUsers()}
  async function load(){const{data,error}=await supabase.from('customers').select('*').order('created_at',{ascending:false});if(error)setMsg(error.message);else setRows(data)}
  async function login(e){e.preventDefault();const{error}=await supabase.auth.signInWithPassword({email,password});if(error)setMsg(error.message)}
- async function signup(){const{error}=await supabase.auth.signUp({email,password});setMsg(error?error.message:'Account created. Login pannunga.')}
+ async function signup(){if(!email||!password){setMsg('Email password podunga');return}setMsg('Creating...');const{data,error}=await supabase.auth.signUp({email,password});if(error)setMsg(error.message);else if(data.session)setMsg('Account created, login aayachu');else setMsg('Account created. Ippo Login click pannunga.')}
  async function add(e){e.preventDefault();const{error}=await supabase.from('customers').insert({...form,follow_up:form.follow_up||null,created_by:user.id});if(error)setMsg(error.message);else{setForm({...form,name:'',phone:'',place:'',product:'',notes:''});load()}}
  if(!user)return <main className="login"><h1>Zorame CRM</h1><p>Staff login</p><form onSubmit={login}><input placeholder="Email" value={email} onChange={e=>setEmail(e.target.value)} required/><input type="password" placeholder="Password" value={password} onChange={e=>setPassword(e.target.value)} required/><button>Login</button><button type="button" onClick={signup}>Create Account</button></form><p>{msg}</p></main>;
  const isAdmin=profile&&(profile.role==='owner'||profile.role==='admin');
