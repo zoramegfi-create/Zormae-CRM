@@ -20,6 +20,7 @@ function App(){
  async function loadPuf(){try{const r=await fetch('https://docs.google.com/spreadsheets/d/1SBUuaBjX0NcrLGtzk-YQO5NEGa1zPWsvKofganV0RhA/gviz/tq?tqx=out:csv&sheet=Dec%20Puf');const t=await r.text();const rows=t.split('\n').slice(3).map(l=>l.split(',').map(x=>x.replace(/^"|"$/g,'')).slice(0,21)).filter(r=>r[0]);setPufRows(rows)}catch(e){}}
  async function loadAccepted(){const{data}=await supabase.from('stock_counts').select('*');const o={};(data||[]).forEach(r=>{if(r.status==='accepted')o[r.item]=r.actual});setAccepted(o)}
  async function submitStock(){for(const x of stock){if(actual[x.name]!==undefined&&actual[x.name]!==''){await supabase.from('stock_counts').upsert({item:x.name,live:x.bal,actual:Number(actual[x.name]),diff:Number(actual[x.name])-x.bal,status:'pending',accepted_by:user.email,updated_at:new Date().toISOString()})}}setMsg('Raja approval-ku anuppiyachu')} async function acceptStock(){await supabase.from('stock_counts').update({status:'accepted',accepted_by:user.email}).eq('status','pending');loadAccepted();setMsg('Stock accept aayachu')}
+ async function editCust(r){const name=prompt('Name',r.name);if(name===null)return;const staff=prompt('Staff assign (Meenaloshini Raja/Periyannan/Marimuthu/Peter/Neela/Raja)',r.staff||'');if(staff===null)return;await supabase.from('customers').update({name,staff}).eq('id',r.id);load()}
  async function loadUsers(){const{data}=await supabase.from('profiles').select('*').order('created_at');setUsers(data||[])}
  async function setRole(id,role){await supabase.from('profiles').update({role}).eq('id',id);loadUsers()}
  async function load(){const{data,error}=await supabase.from('customers').select('*').order('follow_up',{ascending:true});if(error)setMsg(error.message);else setRows(data||[])}
@@ -58,7 +59,7 @@ function App(){
    <div className="actions">
     {r.phone&&<a href={"tel:"+r.phone.replace(/[^0-9+]/g,'')}>📞 Call</a>}
     {r.phone&&<a target="_blank" href={"https://wa.me/"+r.phone.replace(/[^0-9]/g,'')}>WhatsApp</a>}
-    <select value={r.status||'new'} onChange={e=>setStatus(r,e.target.value)}><option>new</option><option>followup</option><option>quotation</option><option>confirmed</option><option>delivered</option><option>lost</option></select>
+    <button onClick={()=>editCust(r)}>Edit / Assign</button><select value={r.status||'new'} onChange={e=>setStatus(r,e.target.value)}><option>new</option><option>followup</option><option>quotation</option><option>confirmed</option><option>delivered</option><option>lost</option></select>
    </div>
   </article>)}{list.length===0&&<article>இன்று follow-up இல்லை</article>}</section>
  </>}
