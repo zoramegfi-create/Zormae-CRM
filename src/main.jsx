@@ -59,7 +59,7 @@ function App(){
    <div className="actions">
     {r.phone&&<a href={"tel:"+r.phone.replace(/[^0-9+]/g,'')}>📞 Call</a>}
     {r.phone&&<a target="_blank" href={"https://wa.me/"+r.phone.replace(/[^0-9]/g,'')}>WhatsApp</a>}
-    <button onClick={()=>editCust(r)}>Edit Customer / Week</button><select value={r.staff||''} onChange={e=>assignCust(r,e.target.value)}><option value="">Assign Call</option>{STAFF.slice(1).map(n=><option key={n}>{n}</option>)}</select><select value={r.status||'new'} onChange={e=>setStatus(r,e.target.value)}><option>new</option><option>followup</option><option>quotation</option><option>confirmed</option><option>delivered</option><option>lost</option></select>
+    <input type='date' value={r.follow_up||''} onChange={async e=>{await supabase.from('customers').update({follow_up:e.target.value||null}).eq('id',r.id);load()}}/><button onClick={()=>editCust(r)}>Edit Customer / Week</button><select value={r.staff||''} onChange={e=>assignCust(r,e.target.value)}><option value="">Assign Call</option>{STAFF.slice(1).map(n=><option key={n}>{n}</option>)}</select><select value={r.status||'new'} onChange={e=>setStatus(r,e.target.value)}><option>new</option><option>followup</option><option>quotation</option><option>confirmed</option><option>delivered</option><option>lost</option></select>
    </div>
   </article>)}{list.length===0&&<article>இன்று follow-up இல்லை</article>}</section>
  </>}
