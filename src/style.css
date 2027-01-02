@@ -51,3 +51,8 @@ table{table-layout:fixed;width:100%}
 thead,tbody{min-width:0}
 th,td{font-size:clamp(11.5px,2.9vw,14px);padding:10px 7px!important}
 @media(min-width:760px){.tabs button,.chips button,.chips select{max-width:240px}th,td{padding:11px 12px!important}}
+section>div>button{width:calc(33.333% - 8px)}
+td{overflow-wrap:break-word}
+table:has(>thead>tr>th:nth-child(5):last-child) th:nth-child(1){width:33%}
+table:has(>thead>tr>th:nth-child(5):last-child) th:nth-child(2){width:13%}
+table:has(>thead>tr>th:nth-child(5):last-child) th:nth-child(3),table:has(>thead>tr>th:nth-child(5):last-child) th:nth-child(4),table:has(>thead>tr>th:nth-child(5):last-child) th:nth-child(5){width:18%}
